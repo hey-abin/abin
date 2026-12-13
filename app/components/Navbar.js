@@ -1,110 +1,97 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { openCommandMenu } from "./CommandMenu";
-import ThemeToggle from "./ThemeToggle";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { useState } from "react";
+import { EASE, useIntroDone } from "./motion";
 
 const links = [
   { href: "#work", label: "Work" },
   { href: "#about", label: "About" },
-  { href: "#skills", label: "Skills" },
-  { href: "#journey", label: "Journey" },
+  { href: "#stack", label: "Stack" },
   { href: "#contact", label: "Contact" },
 ];
 
 export default function Navbar({ profile }) {
-  const [scrolled, setScrolled] = useState(false);
+  const introDone = useIntroDone();
+  const { scrollY } = useScroll();
+  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setHidden(y > prev && y > 200 && !open);
+  });
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        scrolled || open ? "border-b border-line bg-paper/85 backdrop-blur-md" : "border-b border-transparent"
-      }`}
-    >
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8" aria-label="Main">
-        <a href="#top" className="group flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
-          <span className="grid size-7 place-items-center rounded-md bg-ink font-serif text-base italic text-paper">a</span>
-          <span>
-            abin<span className="text-accent">.</span>kj
-          </span>
-        </a>
-
-        <ul className="hidden items-center gap-7 text-sm text-ink-2 md:flex">
-          {links.map((l) => (
-            <li key={l.href}>
-              <a href={l.href} className="transition hover:text-accent">
-                {l.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={openCommandMenu}
-            className="hidden h-9 items-center gap-2 rounded-full border border-line px-3 text-xs text-muted transition hover:border-ink hover:text-ink lg:flex"
-            aria-label="Open command menu"
-          >
-            Quick actions
-            <kbd className="rounded bg-paper-2 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
-          </button>
-          <ThemeToggle />
-          <a
-            href={profile.resumeUrl}
-            target="_blank"
-            rel="noopener"
-            className="hidden h-9 items-center rounded-full bg-ink px-4 text-sm font-medium text-paper transition hover:bg-accent hover:text-accent-ink sm:flex"
-          >
-            Résumé
+    <>
+      <motion.header
+        className="fixed inset-x-0 top-0 z-50 text-white mix-blend-difference"
+        initial={{ y: -80 }}
+        animate={{ y: !introDone || hidden ? -80 : 0 }}
+        transition={{ duration: 0.6, ease: EASE }}
+      >
+        <nav className="flex h-16 items-center justify-between px-5 md:px-8" aria-label="Main">
+          <a href="#top" className="text-sm font-semibold tracking-tight">
+            Abin KJ
           </a>
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            className="grid size-9 place-items-center rounded-full border border-line md:hidden"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-          >
-            {open ? <X size={16} /> : <Menu size={16} />}
-          </button>
-        </div>
-      </nav>
-
-      {open && (
-        <div className="border-t border-line px-5 pb-6 pt-2 md:hidden">
-          <ul className="flex flex-col">
+          <p className="hidden text-sm text-white/60 md:block">Full stack developer, Thrissur</p>
+          <ul className="hidden items-center gap-6 text-sm md:flex">
             {links.map((l) => (
               <li key={l.href}>
-                <a
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center justify-between border-b border-line py-4 font-serif text-3xl text-ink"
-                >
+                <a href={l.href} className="link-line">
                   {l.label}
-                  <span className="font-mono text-xs text-muted">→</span>
                 </a>
               </li>
             ))}
+            <li>
+              <a href={profile.resumeUrl} target="_blank" rel="noopener" className="link-line">
+                Résumé ↗
+              </a>
+            </li>
           </ul>
-          <a
-            href={profile.resumeUrl}
-            target="_blank"
-            rel="noopener"
-            className="mt-6 flex h-12 items-center justify-center rounded-full bg-ink text-sm font-medium text-paper"
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            className="text-sm md:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
           >
-            Download résumé
-          </a>
-        </div>
-      )}
-    </header>
+            {open ? "Close" : "Menu"}
+          </button>
+        </nav>
+      </motion.header>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="mobile-menu"
+            className="fixed inset-0 z-40 flex flex-col justify-end bg-fg px-5 pb-10 text-bg md:hidden"
+            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            animate={{ clipPath: "inset(0 0 0% 0)" }}
+            exit={{ clipPath: "inset(0 0 100% 0)" }}
+            transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
+          >
+            <ul>
+              {[...links, { href: profile.resumeUrl, label: "Résumé", external: true }].map((l, i) => (
+                <li key={l.label} className="overflow-hidden">
+                  <motion.a
+                    href={l.href}
+                    {...(l.external ? { target: "_blank", rel: "noopener" } : {})}
+                    onClick={() => setOpen(false)}
+                    className="display block py-1 text-[17vw]"
+                    initial={{ y: "100%" }}
+                    animate={{ y: 0 }}
+                    transition={{ duration: 0.7, ease: EASE, delay: 0.25 + i * 0.06 }}
+                  >
+                    {l.label}
+                  </motion.a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-8 text-sm text-bg/60">{profile.email}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

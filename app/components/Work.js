@@ -1,112 +1,119 @@
-import { ArrowUpRight } from "lucide-react";
+"use client";
+
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
-import { GithubIcon, Reveal, SectionLabel } from "./ui";
+import { useEffect, useRef, useState } from "react";
+import { MaskText } from "./motion";
 
-function BrowserFrame({ project, priority }) {
-  return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-paper-2 transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="size-2.5 rounded-full bg-line" />
-          <span className="size-2.5 rounded-full bg-line" />
-          <span className="size-2.5 rounded-full bg-line" />
-        </span>
-        <span className="mx-auto truncate rounded-md bg-paper px-3 py-1 font-mono text-[11px] text-muted">
-          {project.host || "localhost"}
-        </span>
-      </div>
-      <div className="relative aspect-[16/10] overflow-hidden">
-        {project.image ? (
-          <Image
-            src={project.image}
-            alt={`Screenshot of ${project.title}, a ${project.kind.toLowerCase()} built by Abin KJ`}
-            fill
-            priority={priority}
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="object-cover object-top transition duration-700 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="grid size-full place-items-center font-serif text-5xl italic text-muted">{project.title}</div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ProjectCard({ project, index }) {
-  const number = String(index + 1).padStart(2, "0");
+function ProjectCard({ project, index, total }) {
   const href = project.demo || project.source;
   const showSource = project.source && project.source !== project.demo;
-
   return (
-    <Reveal as="article" delay={(index % 2) * 0.08} className="group">
-      <a href={href} target="_blank" rel="noopener" aria-label={`Open ${project.title} live`}>
-        <BrowserFrame project={project} priority={index < 2} />
-      </a>
-      <div className="mt-5 flex items-start justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
-            <span className="text-accent">{number}</span> · {project.kind}
-          </p>
-          <h3 className="mt-2 text-2xl font-semibold tracking-tight text-ink">{project.title}</h3>
+    <article className="group w-full shrink-0 lg:w-[min(58vw,calc((100svh-330px)*1.6))]">
+      <a href={href} target="_blank" rel="noopener" data-cursor="Visit" className="block" aria-label={`Open ${project.title}`}>
+        <div className="relative aspect-[16/10] overflow-hidden rounded-sm bg-bg-2">
+          {project.image ? (
+            <Image
+              src={project.image}
+              alt={`${project.title}, ${project.kind.toLowerCase()} by Abin KJ`}
+              fill
+              sizes="(min-width: 1024px) 58vw, 100vw"
+              className="object-cover object-top transition duration-[1.2s] [transition-timing-function:var(--ease-out-expo)] group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="display grid size-full place-items-center text-[8vw] text-dim">{project.title}</div>
+          )}
         </div>
-        <div className="flex shrink-0 items-center gap-2 pt-1">
-          {showSource && (
-            <a
-              href={project.source}
-              target="_blank"
-              rel="noopener"
-              aria-label={`${project.title} source code on GitHub`}
-              className="grid size-9 place-items-center rounded-full border border-line text-ink-2 transition hover:border-ink hover:text-ink"
-            >
-              <GithubIcon size={15} />
-            </a>
-          )}
-          {project.demo && (
-            <a
-              href={project.demo}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm text-ink transition hover:border-accent hover:bg-accent hover:text-accent-ink"
-            >
-              Live <ArrowUpRight size={14} />
-            </a>
-          )}
+      </a>
+      <div className="mt-5 grid gap-4 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <p className="font-mono text-xs text-dim">
+            {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")} · {project.kind}
+          </p>
+          <h3 className="mt-2 text-3xl font-medium tracking-tight md:text-4xl">{project.title}</h3>
+        </div>
+        <div className="md:col-span-7">
+          <p className="leading-relaxed text-fg-2">{project.blurb}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            {project.tech.length > 0 && <span className="text-dim">{project.tech.join(" · ")}</span>}
+            {project.demo && (
+              <a href={project.demo} target="_blank" rel="noopener" className="link-line text-fg">
+                Live site ↗
+              </a>
+            )}
+            {showSource && (
+              <a href={project.source} target="_blank" rel="noopener" className="link-line text-fg">
+                Code ↗
+              </a>
+            )}
+          </div>
         </div>
       </div>
-      <p className="mt-3 max-w-lg leading-relaxed text-ink-2">{project.blurb}</p>
-      {project.tech.length > 0 && (
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tech stack">
-          {project.tech.map((t) => (
-            <li key={t} className="rounded-full bg-paper-2 px-3 py-1 font-mono text-[11px] text-ink-2">
-              {t}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Reveal>
+    </article>
   );
 }
 
+// On large screens the section pins and the cards scroll sideways.
 export default function Work({ projects }) {
-  return (
-    <section id="work" className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-32">
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div>
-          <SectionLabel index="01">Selected work</SectionLabel>
-          <h2 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink md:text-6xl">
-            Real products, <span className="font-serif font-normal italic text-accent">live</span> on the web.
-          </h2>
-        </div>
-        <p className="max-w-sm text-ink-2">
-          Every project below is deployed. Click through to use it, or read the code on GitHub.
-        </p>
-      </div>
+  const sectionRef = useRef(null);
+  const trackRef = useRef(null);
+  const reduce = useReducedMotion();
+  const [dims, setDims] = useState({ distance: 0, vh: 0 });
 
-      <div className="mt-16 grid gap-x-10 gap-y-16 md:grid-cols-2">
-        {projects.map((project, i) => (
-          <ProjectCard key={project.id || project.title} project={project} index={i} />
-        ))}
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const measure = () => {
+      if (!mq.matches || reduce || !trackRef.current) return setDims({ distance: 0, vh: 0 });
+      const distance = trackRef.current.scrollWidth - window.innerWidth;
+      setDims({ distance: Math.max(distance, 0), vh: window.innerHeight });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(trackRef.current);
+    window.addEventListener("resize", measure);
+    mq.addEventListener("change", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      mq.removeEventListener("change", measure);
+    };
+  }, [reduce]);
+
+  const horizontal = dims.distance > 0;
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
+  const x = useTransform(scrollYProgress, [0, 1], [0, -dims.distance]);
+  const bar = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+
+  return (
+    <section
+      id="work"
+      ref={sectionRef}
+      className="relative"
+      style={horizontal ? { height: dims.distance + dims.vh } : undefined}
+    >
+      <div className={horizontal ? "sticky top-0 flex h-screen flex-col justify-center overflow-hidden" : "py-28"}>
+        <div className="mb-10 flex items-end justify-between gap-6 px-5 md:px-8 lg:mb-8">
+          <MaskText as="h2" text="Selected work" className="display block text-[13vw] lg:text-[5vw]" />
+          <p className="hidden pb-2 text-sm text-dim md:block">
+            {projects.length} projects, all live{horizontal ? " · keep scrolling →" : ""}
+          </p>
+        </div>
+
+        <motion.div
+          ref={trackRef}
+          style={horizontal ? { x } : undefined}
+          className="flex w-full flex-col gap-24 px-5 md:px-8 lg:w-max lg:flex-row lg:gap-16"
+        >
+          {projects.map((p, i) => (
+            <ProjectCard key={p.id || p.title} project={p} index={i} total={projects.length} />
+          ))}
+        </motion.div>
+
+        {horizontal && (
+          <div className="mx-8 mt-8 h-px bg-line">
+            <motion.div className="h-px bg-fg" style={{ width: bar }} />
+          </div>
+        )}
       </div>
     </section>
   );

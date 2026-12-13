@@ -1,159 +1,174 @@
-import { highlights, journey, services, skillGroups } from "@/lib/content";
-import { Reveal, SectionLabel } from "./ui";
+"use client";
 
-const marqueeItems = [
-  "React",
-  "Next.js",
-  "Node.js",
-  "Express",
-  "MongoDB",
-  "Tailwind CSS",
-  "Firebase",
-  "MySQL",
-  "Three.js",
-  "Figma",
-  "Git",
-  "REST APIs",
-];
+import {
+  motion,
+  useAnimationFrame,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from "framer-motion";
+import { useRef } from "react";
+import { aboutText, facts, journey, skillGroups } from "@/lib/content";
+import { FadeUp, MaskText } from "./motion";
 
-export function StackMarquee() {
-  const row = [...marqueeItems, ...marqueeItems];
+/* ---------- marquee whose speed and direction follow your scrolling ---------- */
+
+const wrap = (min, max, v) => {
+  const r = max - min;
+  return ((((v - min) % r) + r) % r) + min;
+};
+
+export function VelocityMarquee({ items }) {
+  const reduce = useReducedMotion();
+  const baseX = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const velocity = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
+  const factor = useTransform(velocity, [0, 1000], [0, 5], { clamp: false });
+  const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
+  const dir = useRef(-1);
+
+  useAnimationFrame((_, delta) => {
+    if (reduce) return;
+    let move = dir.current * 2 * (delta / 1000);
+    const f = factor.get();
+    if (f < 0) dir.current = 1;
+    else if (f > 0) dir.current = -1;
+    move += dir.current * move * f;
+    baseX.set(baseX.get() + move);
+  });
+
+  const row = (hidden) => (
+    <span className="flex shrink-0 items-center" aria-hidden={hidden}>
+      {items.map((item) => (
+        <span key={item} className="flex items-center">
+          <span className="display px-6 text-[11vw] text-fg md:text-[7vw]">{item}</span>
+          <span className="size-[1.6vw] rounded-full bg-dim" />
+        </span>
+      ))}
+    </span>
+  );
+
   return (
-    <div className="relative mt-24 overflow-hidden border-y border-line py-5 md:mt-32" aria-label="Technologies I use">
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-paper to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-paper to-transparent" />
-      <ul className="flex w-max animate-marquee items-center gap-10">
-        {row.map((item, i) => (
-          <li key={i} aria-hidden={i >= marqueeItems.length} className="flex items-center gap-10 whitespace-nowrap">
-            <span className="text-2xl font-medium tracking-tight text-ink-2 md:text-3xl">{item}</span>
-            <span className="font-serif text-2xl italic text-accent">✶</span>
-          </li>
-        ))}
-      </ul>
+    <div className="overflow-hidden border-y border-line py-6 md:py-8" aria-label={`Technologies: ${items.join(", ")}`}>
+      <motion.div className="flex w-max" style={{ x }}>
+        {row(false)}
+        {row(true)}
+      </motion.div>
     </div>
   );
 }
 
+/* ---------- About: each word brightens as it scrolls into place ---------- */
+
+function Word({ children, progress, range }) {
+  const opacity = useTransform(progress, range, [0.18, 1]);
+  return (
+    <span className="relative mr-[0.25em] inline-block">
+      <motion.span style={{ opacity }}>{children}</motion.span>
+    </span>
+  );
+}
+
 export function About() {
-  return (
-    <section id="about" className="border-t border-line bg-paper-2/50">
-      <div className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-32">
-        <div className="grid gap-12 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <SectionLabel index="02">About</SectionLabel>
-            <h2 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-5xl">
-              Hi, I&apos;m Abin. I like building things people{" "}
-              <span className="font-serif font-normal italic text-accent">actually use.</span>
-            </h2>
-          </div>
-          <Reveal className="space-y-5 text-lg leading-relaxed text-ink-2 md:col-span-6 md:col-start-7">
-            <p>
-              I&apos;m a full stack developer from Thrissur, Kerala, and a Computer Science graduate from the
-              University of Calicut. My everyday stack is MongoDB, Express, React and Node.js, with Next.js for anything
-              that needs to be fast and found on Google.
-            </p>
-            <p>
-              I&apos;ve shipped a pet adoption platform, an e-commerce store, a browser game and a live website for a
-              logistics company. I enjoy the whole path: sketching the UI in Figma, designing the schema, writing the
-              API, and polishing the details until it feels right.
-            </p>
-            <p>
-              I use AI tools every day to move faster, but I read and understand every line I ship. Right now I&apos;m
-              looking for a team where I can grow as an engineer and own features end to end.
-            </p>
-          </Reveal>
-        </div>
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.45"] });
+  const words = aboutText.split(" ");
 
-        <dl className="mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-4">
-          {highlights.map((h) => (
-            <div key={h.label} className="bg-paper p-6 md:p-8">
-              <dt className="sr-only">{h.label}</dt>
-              <dd>
-                <span className="block text-4xl font-semibold tracking-tight text-ink md:text-5xl">{h.value}</span>
-                <span className="mt-2 block text-sm leading-snug text-muted">{h.label}</span>
-              </dd>
+  return (
+    <section id="about" className="px-5 py-28 md:px-8 md:py-40">
+      <p className="mb-10 text-sm text-dim">About</p>
+      <p ref={ref} className="max-w-5xl text-3xl font-medium leading-[1.15] tracking-tight md:text-5xl lg:text-6xl">
+        {reduce
+          ? aboutText
+          : words.map((w, i) => (
+              <Word key={i} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]}>
+                {w}
+              </Word>
+            ))}
+      </p>
+
+      <dl className="mt-20 grid gap-8 border-t border-line pt-8 md:grid-cols-3">
+        {facts.map(([k, v], i) => (
+          <FadeUp key={k} delay={i * 0.08}>
+            <dt className="text-sm text-dim">{k}</dt>
+            <dd className="mt-2 text-lg text-fg">{v}</dd>
+          </FadeUp>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/* ---------- Stack: big rows, the list slides in on hover ---------- */
+
+export function Stack() {
+  return (
+    <section id="stack" className="px-5 py-28 md:px-8 md:py-40">
+      <div className="mb-14 flex items-end justify-between gap-6">
+        <MaskText as="h2" text="What I use" className="display block text-[13vw] md:text-[8vw]" />
+        <p className="hidden max-w-xs text-right text-sm text-dim md:block">
+          The tools I reach for on most projects. Hover a row to see the list.
+        </p>
+      </div>
+
+      <ul className="border-t border-line">
+        {skillGroups.map((g, i) => (
+          <FadeUp as="li" key={g.name} delay={i * 0.05} className="group border-b border-line">
+            <div className="relative grid gap-4 py-6 md:grid-cols-12 md:items-center md:py-8">
+              <span className="font-mono text-xs text-dim md:col-span-1">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="text-3xl font-medium tracking-tight transition-transform duration-500 [transition-timing-function:var(--ease-out-expo)] group-hover:translate-x-3 md:col-span-4 md:text-5xl">
+                {g.name}
+              </h3>
+              <ul className="flex flex-wrap gap-x-5 gap-y-1 text-fg-2 md:col-span-7 md:justify-end">
+                {g.items.map((item, j) => (
+                  <li
+                    key={item}
+                    className="transition-all duration-500 [transition-timing-function:var(--ease-out-expo)] md:translate-y-2 md:opacity-40 md:group-hover:translate-y-0 md:group-hover:text-fg md:group-hover:opacity-100"
+                    style={{ transitionDelay: `${j * 30}ms` }}
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-        </dl>
-
-        <div className="mt-20">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted">What I bring to a team</p>
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
-            {services.map((s, i) => (
-              <Reveal key={s.title} delay={i * 0.06} className="rounded-2xl border border-line bg-paper p-7">
-                <span className="font-serif text-3xl italic text-accent">0{i + 1}</span>
-                <h3 className="mt-4 text-xl font-semibold tracking-tight text-ink">{s.title}</h3>
-                <p className="mt-3 leading-relaxed text-ink-2">{s.body}</p>
-                <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">{s.tags.join(" · ")}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </div>
+          </FadeUp>
+        ))}
+      </ul>
     </section>
   );
 }
 
-export function Skills() {
-  return (
-    <section id="skills" className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-32">
-      <div className="grid gap-12 md:grid-cols-12">
-        <div className="md:col-span-4">
-          <SectionLabel index="03">Skills</SectionLabel>
-          <h2 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-5xl">
-            The <span className="font-serif font-normal italic text-accent">toolkit.</span>
-          </h2>
-          <p className="mt-5 max-w-xs text-ink-2">
-            What I use to design, build and ship. Updated for {new Date().getFullYear()}.
-          </p>
-        </div>
-        <div className="md:col-span-8">
-          <dl className="divide-y divide-line border-y border-line">
-            {skillGroups.map((g) => (
-              <div key={g.name} className="grid gap-3 py-6 sm:grid-cols-[180px_1fr] sm:gap-6">
-                <dt className="font-mono text-xs uppercase tracking-[0.16em] text-muted sm:pt-1.5">{g.name}</dt>
-                <dd className="flex flex-wrap gap-2">
-                  {g.items.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-full border border-line px-3.5 py-1.5 text-sm text-ink transition hover:border-accent hover:text-accent"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-    </section>
-  );
-}
+/* ---------- Journey: a line that draws itself as you scroll ---------- */
 
 export function Journey() {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.75", "end 0.6"] });
+  const scaleY = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+
   return (
-    <section id="journey" className="border-t border-line">
-      <div className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-32">
-        <SectionLabel index="04">Journey</SectionLabel>
-        <h2 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-5xl">
-          How I got <span className="font-serif font-normal italic text-accent">here.</span>
-        </h2>
-        <ol className="mt-14">
-          {journey.map((item, i) => (
-            <Reveal
-              as="li"
-              key={item.title}
-              delay={i * 0.05}
-              className="grid gap-2 border-t border-line py-8 last:border-b md:grid-cols-12 md:gap-8"
-            >
-              <p className="font-mono text-sm text-accent md:col-span-2">{item.period}</p>
-              <div className="md:col-span-4">
-                <h3 className="text-xl font-semibold tracking-tight text-ink">{item.title}</h3>
-                <p className="mt-1 text-muted">{item.org}</p>
-              </div>
-              <p className="leading-relaxed text-ink-2 md:col-span-6">{item.body}</p>
-            </Reveal>
+    <section id="journey" className="px-5 py-28 md:px-8 md:py-40">
+      <MaskText as="h2" text="So far" className="display mb-16 block text-[13vw] md:text-[8vw]" />
+      <div ref={ref} className="relative">
+        <div className="absolute bottom-0 left-[7px] top-0 w-px bg-line md:left-[calc(25%+7px)]" />
+        <motion.div
+          className="absolute bottom-0 left-[7px] top-0 w-px origin-top bg-fg md:left-[calc(25%+7px)]"
+          style={{ scaleY }}
+        />
+        <ol className="space-y-16">
+          {journey.map((item) => (
+            <li key={item.title} className="relative grid gap-3 pl-10 md:grid-cols-4 md:gap-0 md:pl-0">
+              <p className="font-mono text-sm text-dim md:pr-10 md:text-right">{item.period}</p>
+              <span className="absolute left-0 top-1.5 size-[15px] rounded-full border border-fg bg-bg md:left-1/4" />
+              <FadeUp className="md:col-span-3 md:pl-14">
+                <h3 className="text-2xl font-medium tracking-tight md:text-3xl">{item.title}</h3>
+                <p className="mt-1 text-dim">{item.org}</p>
+                <p className="mt-4 max-w-xl leading-relaxed text-fg-2">{item.body}</p>
+              </FadeUp>
+            </li>
           ))}
         </ol>
       </div>

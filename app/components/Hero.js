@@ -1,124 +1,110 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Check, Copy, MapPin } from "lucide-react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { person } from "@/lib/content";
-import { Reveal } from "./ui";
+import { EASE, FadeUp, Magnetic, MaskText, useIntroDone } from "./motion";
 
 function LocalTime() {
   const [time, setTime] = useState("");
   useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("en-IN", {
+    const fmt = new Intl.DateTimeFormat("en-US", {
       timeZone: person.timezone,
-      hour: "2-digit",
+      hour: "numeric",
       minute: "2-digit",
-      hour12: true,
     });
     const tick = () => setTime(fmt.format(new Date()));
     tick();
     const id = setInterval(tick, 15000);
     return () => clearInterval(id);
   }, []);
-  return <span suppressHydrationWarning>{time || "--:--"} IST</span>;
+  return <span suppressHydrationWarning>{time}</span>;
 }
 
 export default function Hero({ profile, photo }) {
-  const [copied, setCopied] = useState(false);
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(profile.email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      window.location.href = `mailto:${profile.email}`;
-    }
-  };
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const introDone = useIntroDone();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const nameY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "-35%"]);
+  const photoY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "18%"]);
+  const photoScale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 1.12]);
+  const fade = useTransform(scrollYProgress, [0, 0.7], [1, reduce ? 1 : 0]);
 
   return (
-    <section id="top" className="relative overflow-hidden pt-28 md:pt-36">
-      <div className="mx-auto grid max-w-6xl gap-12 px-5 md:grid-cols-12 md:gap-8 md:px-8">
-        <div className="md:col-span-7 lg:col-span-8">
-          <Reveal>
-            <p className="inline-flex items-center gap-2.5 rounded-full border border-line bg-paper-2/60 py-1.5 pl-2.5 pr-3.5 text-xs font-medium text-ink-2">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full rounded-full bg-emerald-500 animate-ping-soft" />
-                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-              </span>
-              {person.status}
-            </p>
-          </Reveal>
+    <section id="top" ref={ref} className="relative flex min-h-[100svh] flex-col overflow-hidden px-5 pt-20 md:px-8">
+      <motion.div style={{ opacity: fade }} className="grid flex-1 gap-10 md:grid-cols-12 md:gap-6">
+        <div className="flex flex-col justify-between gap-10 md:col-span-6 md:py-6 lg:col-span-5">
+          <FadeUp wait delay={0.5} className="flex items-center gap-2 text-sm text-fg-2">
+            <span className="size-2 rounded-full bg-live animate-blink" />
+            {person.status} · <LocalTime /> in Kerala
+          </FadeUp>
 
-          <Reveal delay={0.05}>
-            <h1 className="mt-7 text-[clamp(3.6rem,11vw,9.5rem)] font-semibold leading-[0.88] tracking-[-0.045em] text-ink">
-              Abin <span className="font-serif font-normal italic tracking-[-0.02em] text-accent">KJ</span>
-            </h1>
-            <p className="mt-4 font-mono text-sm uppercase tracking-[0.2em] text-muted">
-              Full Stack Developer
-            </p>
-          </Reveal>
-
-          <Reveal delay={0.1}>
-            <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-2 md:text-xl">
-              {person.headline}
-            </p>
-          </Reveal>
-
-          <Reveal delay={0.15}>
-            <div className="mt-10 flex flex-wrap items-center gap-3">
-              <a
-                href="#work"
-                className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-paper transition hover:bg-accent hover:text-accent-ink"
-              >
-                See my work
-                <ArrowDownRight size={16} className="transition group-hover:rotate-[-45deg]" />
-              </a>
-              <a
-                href={profile.resumeUrl}
-                target="_blank"
-                rel="noopener"
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-line px-6 text-sm font-medium text-ink transition hover:border-ink"
-              >
-                Résumé <ArrowUpRight size={16} />
-              </a>
-              <button
-                type="button"
-                onClick={copyEmail}
-                className="inline-flex h-12 items-center gap-2 rounded-full px-4 text-sm text-muted transition hover:text-ink"
-              >
-                {copied ? <Check size={15} className="text-emerald-500" /> : <Copy size={15} />}
-                {copied ? "Copied!" : profile.email}
-              </button>
-            </div>
-          </Reveal>
+          <div>
+            <MaskText
+              wait
+              delay={0.35}
+              stagger={0.035}
+              as="p"
+              text={person.intro}
+              className="block max-w-md text-xl leading-snug text-fg md:text-2xl"
+            />
+            <FadeUp wait delay={0.9} className="mt-8 flex flex-wrap items-center gap-3">
+              <Magnetic>
+                <a
+                  href="#work"
+                  className="inline-flex h-12 items-center rounded-full bg-fg px-6 text-sm font-medium text-bg transition-colors hover:bg-white"
+                >
+                  See my work
+                </a>
+              </Magnetic>
+              <Magnetic>
+                <a
+                  href={profile.resumeUrl}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex h-12 items-center rounded-full border border-line px-6 text-sm text-fg transition-colors hover:border-fg"
+                >
+                  Résumé ↗
+                </a>
+              </Magnetic>
+            </FadeUp>
+          </div>
         </div>
 
-        <Reveal delay={0.1} className="md:col-span-5 lg:col-span-4">
-          <figure className="relative mx-auto max-w-sm md:mt-4">
-            <div className="absolute -inset-3 -z-10 rotate-[-3deg] rounded-[28px] bg-accent/15" aria-hidden="true" />
-            <div className="overflow-hidden rounded-[22px] border border-line bg-paper-2">
+        <div className="relative md:col-span-5 md:col-start-8 lg:col-span-4 lg:col-start-9">
+          <motion.div
+            className="relative h-[34svh] overflow-hidden rounded-sm md:h-full md:min-h-[420px]"
+            initial={reduce ? false : { clipPath: "inset(100% 0 0 0)" }}
+            animate={introDone ? { clipPath: "inset(0% 0 0 0)" } : undefined}
+            transition={{ duration: 1.3, ease: EASE, delay: 0.15 }}
+          >
+            <motion.div className="absolute inset-0" style={{ y: photoY, scale: photoScale }}>
               <Image
                 src={photo}
-                alt="Portrait of Abin KJ, Full Stack Developer from Thrissur, Kerala"
-                width={682}
-                height={1024}
+                alt="Abin KJ, full stack developer from Thrissur, Kerala"
+                fill
                 priority
-                sizes="(min-width: 768px) 380px, 90vw"
-                className="aspect-[4/5] w-full object-cover object-top"
+                sizes="(min-width: 768px) 35vw, 100vw"
+                className="object-cover object-[center_20%]"
               />
-            </div>
-            <figcaption className="absolute -bottom-5 left-4 right-4 flex items-center justify-between gap-3 rounded-2xl border border-line bg-paper/90 px-4 py-3 text-xs shadow-lg backdrop-blur">
-              <span className="flex items-center gap-1.5 text-ink-2">
-                <MapPin size={13} className="text-accent" /> Thrissur, Kerala
-              </span>
-              <span className="font-mono text-muted">
-                <LocalTime />
-              </span>
-            </figcaption>
-          </figure>
-        </Reveal>
-      </div>
+            </motion.div>
+          </motion.div>
+        </div>
+      </motion.div>
+
+      <motion.h1 style={{ y: nameY }} className="relative mt-6 select-none pb-6 md:mt-8 md:pb-8" aria-label="Abin KJ, Full Stack Developer">
+        <MaskText
+          wait
+          by="char"
+          delay={0.05}
+          stagger={0.05}
+          text="ABIN KJ"
+          className="display block whitespace-nowrap -ml-[0.04em] text-[18.2vw] md:text-[19.1vw]"
+        />
+        <span className="sr-only">Full Stack Developer</span>
+      </motion.h1>
     </section>
   );
 }
