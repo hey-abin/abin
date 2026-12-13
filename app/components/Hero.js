@@ -2,25 +2,9 @@
 
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { person } from "@/lib/content";
 import { EASE, FadeUp, Magnetic, MaskText, useIntroDone } from "./motion";
-
-function LocalTime() {
-  const [time, setTime] = useState("");
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("en-US", {
-      timeZone: person.timezone,
-      hour: "numeric",
-      minute: "2-digit",
-    });
-    const tick = () => setTime(fmt.format(new Date()));
-    tick();
-    const id = setInterval(tick, 15000);
-    return () => clearInterval(id);
-  }, []);
-  return <span suppressHydrationWarning>{time}</span>;
-}
 
 export default function Hero({ profile, photo }) {
   const ref = useRef(null);
@@ -35,12 +19,7 @@ export default function Hero({ profile, photo }) {
   return (
     <section id="top" ref={ref} className="relative flex min-h-[100svh] flex-col overflow-hidden px-5 pt-20 md:px-8">
       <motion.div style={{ opacity: fade }} className="grid flex-1 gap-10 md:grid-cols-12 md:gap-6">
-        <div className="flex flex-col justify-between gap-10 md:col-span-6 md:py-6 lg:col-span-5">
-          <FadeUp wait delay={0.5} className="flex items-center gap-2 text-sm text-fg-2">
-            <span className="size-2 rounded-full bg-live animate-blink" />
-            {person.status} · <LocalTime /> in Kerala
-          </FadeUp>
-
+        <div className="flex flex-col justify-end gap-10 md:col-span-6 md:py-6 lg:col-span-5">
           <div>
             <MaskText
               wait
